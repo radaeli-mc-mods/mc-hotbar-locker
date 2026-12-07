@@ -55,6 +55,6 @@ Os source sets `gameTest` e `test` não entram no JAR distribuível. O Mixin AP 
 
 ## CI
 
-Pull requests executam `verifyScaffold` para os quatro artefatos, incluindo os testes Forge 1.20.1. O workflow instala Java 17 e 21 explicitamente. O teste gráfico do cliente é separado porque exige OpenGL e áudio.
+A configuração de CI e publicação fica em `.github/mod-pipeline.json`, declarando os JDKs (`17` e `21`), as verificações (`:common:check`, `:neoforge:runServerSmoke` e `verifyForge1201`), o projeto CurseForge (`1702281`) e os quatro alvos (`neoforge-1.21.1`, `fabric-1.21.1`, `forge-1.21.1` e `forge-1.20.1`).
 
-O workflow de tags coleta os três artefatos 1.21.1 existentes e o quarto JAR `hotbarlocker-<versão>-forge-1.20.1.jar`. Nenhuma tag ou publicação é criada pelo build local.
+Os workflows `.github/workflows/ci.yml`, `tag.yml` e `release.yml` delegam para `radaeli-mc-mods/mc-ci@main`: pull requests executam as verificações e constroem cada alvo, pushes na `main` criam a tag anotada `v<mod_version>` quando `mod_version` muda, e tags `v*` validam, compilam e publicam os artefatos no CurseForge após aprovação no environment `curseforge`. O teste gráfico do cliente Forge continua separado porque exige OpenGL e áudio.
