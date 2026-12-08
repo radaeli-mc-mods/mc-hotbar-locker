@@ -1,0 +1,116 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+
+sourceSets {
+    main {
+        java.srcDir('src/client/java')
+        java.srcDir(rootProject.file('src/main/java'))
+        java.srcDir(rootProject.file('src/client/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/client/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+    gameTest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    if (project.hasProperty('createValidationVersion')) {
+        runtimeOnly fg.deobf("maven.modrinth:create:${project.property('createValidationVersion')}")
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraftVersion
+    copyIdeResources = true
+    runs {
+        configureEach {
+            args '--mixin.config=hotbarlocker.mixins.json', '--mixin.config=hotbarlocker.client.mixins.json'
+            property 'forge.logging.console.level', 'info'
+            // Remap production refmaps of optional mods (e.g. Create) in named dev runs.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client { workingDirectory project.file('../../../runs/forge-1.20.1') }
+        clientSmoke {
+            parent minecraft.runs.client
+            workingDirectory project.file('build/client-smoke')
+            property 'hotbarlocker.clientSmoke', 'true'
+            mods { "${mod_id}_tests" { source sourceSets.gameTest } }
+        }
+        server {
+            workingDirectory project.file('../../../runs/forge-1.20.1-server')
+            args '--nogui'
+        }
+        gameTestServer {
+            workingDirectory project.file(project.hasProperty('createValidationVersion') ?
+                    "build/gametest-create-${project.property('createValidationVersion').toString().replaceAll('[^A-Za-z0-9._-]', '_')}" : 'build/gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            property 'hotbarlocker.testCreate', project.hasProperty('createValidationVersion') ? 'true' : 'false'
+            mods { "${mod_id}_tests" { source sourceSets.gameTest } }
+        }
+    }
+}
+
+tasks.matching { it.name == 'runClientSmoke' }.configureEach {
+    timeout = java.time.Duration.ofMinutes(8)
+    doFirst {
+        def result = file('build/client-smoke/result.txt')
+        if (result.exists()) result.text = ''
+    }
+    doLast {
+        if (!file('build/client-smoke/result.txt').text.startsWith('PASS')) {
+            throw new GradleException('Forge 1.20.1 client validation failed; inspect build/client-smoke/result.txt and logs/latest.log')
+        }
+    }
+}
+
+// ForgeGradle reobfuscates the JAR; the Mixin AP must also remap injection names.
+def refmap = layout.buildDirectory.file('generated/mixins/hotbarlocker.refmap.json')
+def mixinMappings = layout.buildDirectory.file('generated/mixins/hotbarlocker.srg')
+tasks.named('createMcpToSrg') { format = 'SRG' }
+tasks.named('compileJava', JavaCompile) {
+    dependsOn 'createMcpToSrg'
+    options.compilerArgs += ["-AreobfSrgFile=${layout.buildDirectory.file('createMcpToSrg/output.tsrg').get().asFile}",
+                             "-AoutRefMapFile=${refmap.get().asFile}",
+                             "-AoutSrgFile=${mixinMappings.get().asFile}"]
+    outputs.file(refmap)
+    outputs.file(mixinMappings)
+    doFirst { refmap.get().asFile.parentFile.mkdirs() }
+}
+tasks.matching { it.name == 'reobfJar' }.configureEach { extraMappings.from(mixinMappings) }
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'hotbarlocker.mixins.json,hotbarlocker.client.mixins.json')
+    finalizedBy 'reobfJar'
+}
+tasks.named('build') { dependsOn 'reobfJar' }
+
+processResources {
+    dependsOn 'compileJava'
+    from(refmap)
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    dependsOn 'reobfJar'
+    inputs.file(tasks.named('jar').flatMap { it.archiveFile })
+    systemProperty 'hotbarlocker.jar', tasks.named('jar').get().archiveFile.get().asFile.absolutePath
+    systemProperty 'hotbarlocker.commonResources', rootProject.file('../../shared/src/main/resources').absolutePath
+    systemProperty 'hotbarlocker.expectedVersion', "${modVersion}+${minecraftVersion}"
+}

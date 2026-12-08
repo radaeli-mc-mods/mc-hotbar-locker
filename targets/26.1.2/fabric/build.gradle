@@ -1,0 +1,68 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.15.5'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    runs {
+        client {
+            client()
+            setConfigName('Fabric Client')
+            runDir '../../../runs/fabric-26.1.2'
+        }
+        server {
+            server()
+            setConfigName('Fabric Server')
+            runDir '../../../runs/fabric-26.1.2-server'
+        }
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${mod_id}_tests"
+        enableGameTests = true
+        enableClientGameTests = false
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDir(rootProject.file('src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+    client {
+        java.setSrcDirs([
+            file('src/client/java'),
+            rootProject.file('src/client/java'),
+            rootProject.file('../../shared/src/client/java')
+        ])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    gametest {
+        java.srcDir(rootProject.file('src/gameTest/java'))
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+}
+
+tasks.named('jar', Jar).configure {
+    from sourceSets.client.output
+}

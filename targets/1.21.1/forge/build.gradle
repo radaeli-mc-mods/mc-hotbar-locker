@@ -1,0 +1,66 @@
+plugins {
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+
+sourceSets {
+    main {
+        java.srcDir('src/client/java')
+        java.srcDir(rootProject.file('src/main/java'))
+        java.srcDir(rootProject.file('src/client/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/client/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraftVersion
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            // Forge 52 does not consume the [[mixins]] table in mods.toml.
+            // Register both configs explicitly for the development launch.
+            args '--mixin.config=hotbarlocker.mixins.json', '--mixin.config=hotbarlocker.client.mixins.json'
+        }
+
+        client {
+            workingDirectory project.file('../../../runs/forge-1.21.1')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            workingDirectory project.file('../../../runs/forge-1.21.1-server')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            args '--nogui'
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}"
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        // ModLauncher discovers the mixin configs from the production JAR manifest.
+        attributes(['MixinConfigs': 'hotbarlocker.mixins.json,hotbarlocker.client.mixins.json'])
+    }
+}

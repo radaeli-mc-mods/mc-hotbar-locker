@@ -1,25 +1,126 @@
+import groovy.json.JsonSlurper
+
 plugins {
-    id 'base'
-    id 'fabric-loom' version '1.9.2' apply false
-    id 'net.neoforged.moddev' version '2.0.140' apply false
-    id 'net.minecraftforge.gradle' version '6.0.54' apply false
+    id 'java-base'
 }
 
-allprojects {
-    group = mod_group_id
-    version = mod_version
+def pipeline = new JsonSlurper().parse(file('.github/mod-pipeline.json'))
+def windows = System.getProperty('os.name').startsWith('Windows')
+def wrapperCommand = windows ? ['cmd.exe', '/d', '/c', 'gradlew.bat'] : ['sh', './gradlew']
+def python = providers.gradleProperty('ciPython').orElse(windows ? 'python' : 'python3')
+def modId = providers.gradleProperty('mod_id')
+def modVersion = providers.gradleProperty('mod_version')
+
+def extraTargetChecks = [
+    'forge-1.20.1': [':forge:runGameTestServer'],
+    'fabric-1.20.1': [':fabric:runGametest'],
+    'neoforge-1.21.1': [':neoforge:runServerSmoke'],
+    'fabric-1.21.1': [':fabric:runGametest'],
+    'neoforge-26.1.2': [':neoforge:runGameTestServer', ':neoforge:runServerSmoke'],
+    'fabric-26.1.2': [':fabric:runGametest'],
+    'neoforge-26.2': [':neoforge:runGameTestServer', ':neoforge:runServerSmoke'],
+    'fabric-26.2': [':fabric:runGametest'],
+    'neoforge-26.3': [':neoforge:runGameTestServer', ':neoforge:runServerSmoke'],
+    'fabric-26.3': [':fabric:runGametest']
+]
+
+def buildTasks = []
+def ciTasks = []
+
+pipeline.targets.each { target ->
+    def minecraft = target.gameVersions[0]
+    def loader = target.loaders[0]
+    def targetJava = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(target.java)
+    }
+
+    // Launch the target's wrapper with its own JDK and Gradle distribution.
+    def targetBuild = tasks.register("build-${target.id}", Exec) {
+        group = 'build'
+        description = "Builds the ${target.id} production JAR"
+        workingDir "targets/${minecraft}"
+        commandLine(wrapperCommand + [
+            ":${loader}:clean", ":${loader}:build",
+            "-Pmod_version=${modVersion.get()}",
+            '--no-daemon', '--no-parallel', '--console=plain', '--stacktrace'
+        ])
+        doFirst {
+            environment 'JAVA_HOME', targetJava.get().metadata.installationPath.asFile.absolutePath
+        }
+    }
+    buildTasks << targetBuild
+
+    def extraTasks = extraTargetChecks.getOrDefault(target.id, [])
+    def extraCheck = null
+    if (!extraTasks.isEmpty()) {
+        extraCheck = tasks.register("test-${target.id}", Exec) {
+            group = 'verification'
+            description = "Runs automated integration/smoke checks for ${target.id}"
+            dependsOn targetBuild
+            workingDir "targets/${minecraft}"
+            commandLine(wrapperCommand + extraTasks + [
+                "-Pmod_version=${modVersion.get()}",
+                '--no-daemon', '--no-parallel', '--console=plain', '--stacktrace'
+            ])
+            doFirst {
+                environment 'JAVA_HOME', targetJava.get().metadata.installationPath.asFile.absolutePath
+            }
+        }
+    }
+
+    def ciTask = tasks.register(target.task, Exec) {
+        group = 'verification'
+        description = "Builds, runs target checks, and verifies the ${target.id} production JAR"
+        dependsOn targetBuild
+        if (extraCheck != null) {
+            dependsOn extraCheck
+        }
+        doFirst {
+            def jars = fileTree(rootDir) { include target.files }.files
+            if (jars.size() != 1) {
+                throw new GradleException("Expected one production JAR for ${target.id}, found ${jars}")
+            }
+            commandLine python.get(), 'tools/check_jar.py', '--jar', jars.first(),
+                '--minecraft-version', minecraft, '--loader', loader, '--java', target.java,
+                '--mod-id', modId.get(), '--mod-version', modVersion.get()
+        }
+    }
+    ciTasks << ciTask
 }
 
-tasks.register('verifyScaffold') {
+for (int i = 1; i < buildTasks.size(); i++) {
+    def prevBuild = buildTasks[i - 1]
+    def prevCi = ciTasks[i - 1]
+    buildTasks[i].configure {
+        mustRunAfter prevBuild
+        mustRunAfter prevCi
+    }
+    ciTasks[i].configure {
+        mustRunAfter prevCi
+    }
+}
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds all targets sequentially using each target wrapper and JDK.'
+    dependsOn buildTasks
+}
+
+tasks.register('verifyAll') {
     group = 'verification'
-    description = 'Builds the common, Fabric, Forge, and NeoForge scaffold artifacts.'
-    dependsOn(':common:check', ':fabric:build', ':forge:build', ':neoforge:build')
-    dependsOn(':neoforge:runServerSmoke')
-    dependsOn('verifyForge1201')
+    description = 'Runs shared unit tests and verifies all targets sequentially.'
+    dependsOn ':shared:test'
+    dependsOn ciTasks
 }
 
 tasks.register('verifyForge1201') {
     group = 'verification'
-    description = 'Builds and tests the Forge 1.20.1 artifact and inventory Mixins on a dedicated GameTest server.'
-    dependsOn(':forge1201:build', ':forge1201:runGameTestServer')
+    description = 'Alias for verifying the Forge 1.20.1 target.'
+    dependsOn 'ci-forge-1.20.1'
+}
+
+tasks.register('verifyScaffold') {
+    group = 'verification'
+    description = 'Alias for verifyAll across all configured targets.'
+    dependsOn 'verifyAll'
 }

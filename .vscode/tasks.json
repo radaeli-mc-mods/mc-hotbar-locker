@@ -2,127 +2,400 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Minecraft: Build All",
+      "label": "Hotbar Locker: Build All",
       "type": "process",
       "command": "${workspaceFolder}\\gradlew.bat",
       "args": [
-        "-Dorg.gradle.java.home=C:/Users/lucca/.jdks/graalvm-jdk-21.0.12+7.1",
         "--no-daemon",
         "--no-parallel",
-        ":fabric:build",
-        ":forge:build",
-        ":forge1201:build",
-        ":neoforge:build",
+        "buildAll",
         "--console=plain"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "GRADLE_USER_HOME": "${workspaceFolder}\\.gradle-hotbarlocker"
-        }
+        "cwd": "${workspaceFolder}"
       },
+      "group": "build",
+      "problemMatcher": "$gradle",
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "focus": true
-      },
-      "problemMatcher": []
+        "clear": true
+      }
     },
     {
-      "label": "Minecraft: Run Fabric Client",
+      "label": "Hotbar Locker: Verify All",
       "type": "process",
       "command": "${workspaceFolder}\\gradlew.bat",
       "args": [
-        "-Dorg.gradle.java.home=C:/Users/lucca/.jdks/graalvm-jdk-21.0.12+7.1",
         "--no-daemon",
         "--no-parallel",
-        ":fabric:runClient",
+        "verifyAll",
         "--console=plain"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "GRADLE_USER_HOME": "${workspaceFolder}\\.gradle-hotbarlocker"
-        }
+        "cwd": "${workspaceFolder}"
       },
+      "group": "test",
+      "problemMatcher": "$gradle",
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "focus": true
-      },
-      "problemMatcher": []
+        "clear": true
+      }
     },
     {
-      "label": "Minecraft: Run Forge Client",
+      "label": "Hotbar Locker: Build NeoForge 1.21.1",
       "type": "process",
       "command": "${workspaceFolder}\\gradlew.bat",
-      "args": [
-        "-Dorg.gradle.java.home=C:/Users/lucca/.jdks/graalvm-jdk-21.0.12+7.1",
-        "--no-daemon",
-        "--no-parallel",
-        ":forge:runClient",
-        "--console=plain"
-      ],
+      "args": ["--no-daemon", "--no-parallel", "build-neoforge-1.21.1", "--console=plain"],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "GRADLE_USER_HOME": "${workspaceFolder}\\.gradle-hotbarlocker"
-        }
+        "cwd": "${workspaceFolder}"
       },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
-      },
-      "problemMatcher": []
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "Minecraft: Run Forge 1.20.1 Client",
+      "label": "Hotbar Locker: Verify NeoForge 1.21.1",
       "type": "process",
       "command": "${workspaceFolder}\\gradlew.bat",
-      "args": [
-        "-Dorg.gradle.java.home=C:/Users/lucca/.jdks/graalvm-jdk-21.0.12+7.1",
-        "--no-daemon",
-        "--no-parallel",
-        ":forge1201:runClient",
-        "--console=plain"
-      ],
+      "args": ["--no-daemon", "--no-parallel", "ci-neoforge-1.21.1", "--console=plain"],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "GRADLE_USER_HOME": "${workspaceFolder}\\.gradle-hotbarlocker"
-        }
+        "cwd": "${workspaceFolder}"
       },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
-      },
-      "problemMatcher": []
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "Minecraft: Run NeoForge Client",
+      "label": "Hotbar Locker: Run NeoForge 1.21.1 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\1.21.1\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":neoforge:runClient", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}\\targets\\1.21.1"
+      },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Fabric 1.21.1",
       "type": "process",
       "command": "${workspaceFolder}\\gradlew.bat",
-      "args": [
-        "-Dorg.gradle.java.home=C:/Users/lucca/.jdks/graalvm-jdk-21.0.12+7.1",
-        "--no-daemon",
-        "--no-parallel",
-        ":neoforge:runClient",
-        "--console=plain"
-      ],
+      "args": ["--no-daemon", "--no-parallel", "build-fabric-1.21.1", "--console=plain"],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "GRADLE_USER_HOME": "${workspaceFolder}\\.gradle-hotbarlocker"
-        }
+        "cwd": "${workspaceFolder}"
       },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "focus": true
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Fabric 1.21.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-fabric-1.21.1", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Fabric 1.21.1 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\1.21.1\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":fabric:runClient", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}\\targets\\1.21.1"
+      },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Forge 1.21.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-forge-1.21.1", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Forge 1.21.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-forge-1.21.1", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Forge 1.21.1 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\1.21.1\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":forge:runClient", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}\\targets\\1.21.1"
+      },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Forge 1.20.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-forge-1.20.1", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Forge 1.20.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-forge-1.20.1", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Forge 1.20.1 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\1.20.1\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":forge:runClient", "--console=plain"],
+      "options": {
+        "cwd": "${workspaceFolder}\\targets\\1.20.1"
+      },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Fabric 1.20.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-fabric-1.20.1", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Fabric 1.20.1",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-fabric-1.20.1", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Fabric 1.20.1 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\1.20.1\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":fabric:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\1.20.1" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build NeoForge 26.1.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-neoforge-26.1.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify NeoForge 26.1.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-neoforge-26.1.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run NeoForge 26.1.2 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\26.1.2\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":neoforge:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\26.1.2" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Fabric 26.1.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-fabric-26.1.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Fabric 26.1.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-fabric-26.1.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Fabric 26.1.2 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\26.1.2\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":fabric:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\26.1.2" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build NeoForge 26.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-neoforge-26.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify NeoForge 26.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-neoforge-26.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run NeoForge 26.2 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\26.2\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":neoforge:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\26.2" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Fabric 26.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-fabric-26.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Fabric 26.2",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-fabric-26.2", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Fabric 26.2 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\26.2\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":fabric:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\26.2" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build NeoForge 26.3",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-neoforge-26.3", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify NeoForge 26.3",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-neoforge-26.3", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run NeoForge 26.3 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\26.3\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":neoforge:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\26.3" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Build Fabric 26.3",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "build-fabric-26.3", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Verify Fabric 26.3",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", "ci-fabric-26.3", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Hotbar Locker: Run Fabric 26.3 Client",
+      "type": "process",
+      "command": "${workspaceFolder}\\targets\\26.3\\gradlew.bat",
+      "args": ["--no-daemon", "--no-parallel", ":fabric:runClient", "--console=plain"],
+      "options": { "cwd": "${workspaceFolder}\\targets\\26.3" },
+      "group": "test",
+      "problemMatcher": "$gradle",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     }
   ]
 }

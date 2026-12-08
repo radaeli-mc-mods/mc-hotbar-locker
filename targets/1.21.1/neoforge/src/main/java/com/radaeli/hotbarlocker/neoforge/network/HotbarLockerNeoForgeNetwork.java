@@ -1,0 +1,38 @@
+package com.radaeli.hotbarlocker.neoforge.network;
+
+import com.radaeli.hotbarlocker.HotbarLockService;
+import com.radaeli.hotbarlocker.HotbarLocker;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+public final class HotbarLockerNeoForgeNetwork {
+    private HotbarLockerNeoForgeNetwork() { }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1")
+                .playToServer(ToggleLockPayload.TYPE, ToggleLockPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (!(context.player() instanceof ServerPlayer player)
+                            || payload.slot() < 0
+                            || payload.slot() >= HotbarLocker.HOTBAR_SIZE) return;
+                    boolean locked = HotbarLockService.state(player).toggle(payload.slot());
+                    player.displayClientMessage(Component.translatable(
+                            locked ? "message.hotbarlocker.locked" : "message.hotbarlocker.unlocked", payload.slot() + 1), true);
+                    player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP,
+                            SoundSource.PLAYERS, 0.35f, locked ? 0.65f : 1.25f);
+                    sync(player);
+                }))
+                .playToClient(LockStatePayload.TYPE, LockStatePayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    // The registrar is loaded on both physical sides. Use the
+                    // side-neutral player supplied by the receiving context.
+                    HotbarLockService.setMask(context.player(), payload.mask());
+                }));
+    }
+
+    public static void sync(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new LockStatePayload(HotbarLockService.mask(player)));
+    }
+}

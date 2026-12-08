@@ -1,0 +1,73 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+
+loom {
+    splitEnvironmentSourceSets()
+}
+
+sourceSets {
+    main {
+        java.srcDir(rootProject.file('src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+    client {
+        java.setSrcDirs([
+            file('src/client/java'),
+            rootProject.file('src/client/java'),
+            rootProject.file('../../shared/src/client/java')
+        ])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        "${mod_id}_tests" {
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        client {
+            client()
+            setConfigName('Fabric Client')
+            runDir '../../../runs/fabric-1.20.1'
+        }
+        server {
+            server()
+            setConfigName('Fabric Server')
+            runDir '../../../runs/fabric-1.20.1-server'
+        }
+        gametest {
+            server()
+            setConfigName('Fabric GameTest')
+            source sourceSets.gametest
+            runDir 'build/gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('test-results/gametest/TEST-gametest.xml').get().asFile}"
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+}
+
+tasks.named('jar', Jar).configure {
+    from sourceSets.client.output
+}
