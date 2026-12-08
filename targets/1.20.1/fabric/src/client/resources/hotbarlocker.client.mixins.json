@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.radaeli.hotbarlocker.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "client.Gui1201Mixin",
+    "client.CreativeModeInventoryScreenMixin",
+    "client.MinecraftPick1201Mixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

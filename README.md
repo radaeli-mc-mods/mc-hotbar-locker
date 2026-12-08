@@ -46,10 +46,12 @@ Choose a slot, press the key you assign, and a gold frame traces around the slot
 
 Install Hotbar Locker on both the client and server.
 
-- **Minecraft 1.20.1:** Forge 47.4.0
-- **Minecraft 1.21.1:** Fabric Loader 0.16.9, Forge 52.0.53, or NeoForge 21.1.236
-- **Fabric API:** required on Fabric (the project is built with 0.110.0+1.21.1)
-- **Create:** optional, for Create Toolbox compatibility
+- **Minecraft 1.20.1 (Java 17):** Fabric Loader 0.17.2 + Fabric API 0.92.6+1.20.1, or Forge 47.4.0
+- **Minecraft 1.21.1 (Java 21):** Fabric Loader 0.16.9 + Fabric API 0.110.0+1.21.1, Forge 52.0.53, or NeoForge 21.1.236
+- **Minecraft 26.1.2 (Java 25):** Fabric Loader 0.20.1 + Fabric API 0.155.3+26.1.2, or NeoForge 26.1.2.124
+- **Minecraft 26.2 (Java 25):** Fabric Loader 0.20.1 + Fabric API 0.161.0+26.2, or NeoForge 26.2.0.93
+- **Minecraft 26.3 (Java 25):** Fabric Loader 0.20.1 + Fabric API 0.162.0+26.3, or NeoForge 26.3.0.83
+- **Create:** optional, for Create Toolbox compatibility on Minecraft 1.20.1 (Forge) and 1.21.1 (Fabric, Forge, NeoForge)
 
 ---
 

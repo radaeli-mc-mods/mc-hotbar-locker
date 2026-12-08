@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "hotbarlocker_tests",
+  "version": "0.4.0+26.2",
+  "name": "Hotbar Locker Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["com.radaeli.hotbarlocker.fabric.tests.HotbarLockerFabricGameTests"]
+  }
+}

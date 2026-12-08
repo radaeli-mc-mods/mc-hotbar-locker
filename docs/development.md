@@ -1,60 +1,47 @@
-# Desenvolvimento
+# Development and Verification
 
-## Módulos e versões
+## Project layout
 
-| Módulo | Minecraft | Loader | Java |
-| --- | --- | --- | --- |
-| `common` | regras compartilhadas | independente | 21 para testes standalone |
-| `fabric` | 1.21.1 | Fabric | 21 |
-| `forge` | 1.21.1 | Forge 52 | 21 |
-| `neoforge` | 1.21.1 | NeoForge 21.1 | 21 |
-| `forge1201` | 1.20.1 | Forge 47.4.0+ (47.x) | 17 |
+- `shared/` — loader-independent domain rules (`HotbarLocker`, `HotbarLockState`, `ReplacementPlanner`), shared animation timeline/geometry (`LockAnimation`), `en_us`/`pt_br` language resources, and pure JUnit 5 unit tests (`:shared:test`).
+- `targets/<mc>/` — self-contained per-Minecraft-version multi-loader Gradle builds:
+  - `targets/1.20.1/` (Java 17, Gradle 8.11.1): `forge`, `fabric`
+  - `targets/1.21.1/` (Java 21, Gradle 8.11.1): `neoforge`, `fabric`, `forge`
+  - `targets/26.1.2/` (Java 25, Gradle 9.4.0): `neoforge`, `fabric`
+  - `targets/26.2/` (Java 25, Gradle 9.5.1): `neoforge`, `fabric`
+  - `targets/26.3/` (Java 25, Gradle 9.6.0): `neoforge`, `fabric`
+- `gradle/target-conventions.gradle` — shared convention script expanding metadata and wiring Java toolchains/sourcesJar.
+- `.github/mod-pipeline.json` — canonical 11-target matrix driving the root Gradle coordinator and CI checks.
+- `tools/check_jar.py` — validates every production JAR (`hotbarlocker-<mod_version>+<mc>-<loader>.jar`) for exact naming, expanded metadata, split common/client Mixin configurations, Forge 1.20.1 refmap & reobfuscation, zero client bytecode leakage in server/common classes, translation keys, Java class-file major version, and absence of test/other-loader classes.
 
-O módulo `forge1201` compila o código compartilhado de regras, API, persistência e limpeza no Criativo. Ele fornece adapters próprios de rede, ciclo de vida, HUD, sincronização dos slots de pick Criativo e Create Toolbox. Não altere `minecraft_version=1.21.1` global para produzir o JAR 1.20.1.
+## Coordinator tasks
 
-Execute Gradle com Java 21 e mantenha um JDK 17 disponível para a toolchain do módulo 1.20.1. Se a descoberta automática não encontrar ambos, passe `-Porg.gradle.java.installations.paths="<JDK17>,<JDK21>"`. O bytecode do artefato 1.20.1 é Java 17.
-
-## Comandos
-
-No Windows use `gradlew.bat`; Linux usa `./gradlew`.
+Run from the repository root (`JAVA_HOME` pointing to JDK 25):
 
 ```powershell
-# JAR Forge 1.20.1 + verificações do artefato
-.\gradlew.bat :forge1201:build --no-daemon --no-parallel --console=plain
-
-# JAR + testes no servidor dedicado GameTest
-.\gradlew.bat verifyForge1201 --no-daemon --no-parallel --console=plain
-
-# Cliente automatizado: cria mundo isolado, verifica rede/input/som e salva screenshots
-.\gradlew.bat :forge1201:runClientSmoke --no-daemon --no-parallel --console=plain
-
-# Testes com o pacote REAL do Create (dependência somente do ambiente de validação)
-.\gradlew.bat :forge1201:runGameTestServer '-PcreateValidationVersion=mc1.20.1-6.0.8' --no-daemon --no-parallel --console=plain
-.\gradlew.bat :forge1201:runGameTestServer '-PcreateValidationVersion=1.20.1-0.5.1.j' --no-daemon --no-parallel --console=plain
-
-# Regressão de todos os alvos
-.\gradlew.bat verifyScaffold --no-daemon --no-parallel --console=plain
-
-# Cliente interativo Forge 1.20.1
-.\gradlew.bat :forge1201:runClient --no-daemon --no-parallel
+.\gradlew.bat buildAll --no-daemon --no-parallel --console=plain
+.\gradlew.bat verifyAll --no-daemon --no-parallel --console=plain
 ```
 
-Use um único Gradle por cache. No ambiente local, `-g .gradle-hotbarlocker` reaproveita o cache deste projeto. Os diretórios de execução são próprios de cada módulo.
+Per-target tasks derived from `.github/mod-pipeline.json`:
 
-O cliente automatizado publica temporariamente seu mundo isolado em uma porta escolhida pelo sistema para impedir pausas do servidor integrado durante a execução em segundo plano. Fecha o jogo e o servidor ao terminar. Não abre nem altera saves de uso normal.
+- `build-<target-id>` (builds the target JAR)
+- `ci-<target-id>` (builds, runs configured GameTest / dedicated-server smoke checks, and validates the JAR with `tools/check_jar.py`)
+- `verifyForge1201` (runs `ci-forge-1.20.1` plus real Create 0.5.1.j and 6.0.9 GameTest validation and client validation smoke)
 
-## Artefato e evidências
+## Create compatibility validation matrix
 
-O JAR distribuível fica em `forge1201/build/libs/hotbarlocker-forge-1.20.1-<versão>.jar`. O arquivo `-sources.jar` contém fontes e não deve ser instalado como mod.
+| Target | Create Compat | Status |
+|---|---|---|
+| `forge-1.20.1` | `ToolboxEquipPacket1201Mixin` (`@Pseudo`) | Validated automatically with real Create `0.5.1.j` and `6.0.9` via `-PcreateValidationVersion` and `:forge:runGameTestServer`. |
+| `neoforge-1.21.1`, `fabric-1.21.1`, `forge-1.21.1` | `ToolboxEquipPacketMixin` (`@Pseudo`) | Declared in `hotbarlocker.mixins.json`; loads safely without Create; live Create Toolbox testing remains manual. |
+| `fabric-1.20.1` | Not bundled | Create Fabric `1.20.1` depends on external Devos/Porting-Lib Maven repos and is omitted rather than shipping an untested mixin. |
+| `neoforge-26.1.2`, `fabric-26.1.2`, `neoforge-26.2`, `fabric-26.2`, `neoforge-26.3`, `fabric-26.3` | Not bundled | No compatible Create build for Minecraft `26.x`. |
 
-- Testes do JAR: `forge1201/build/reports/tests/test/index.html`.
-- Servidor GameTest: `forge1201/build/gametest/logs/latest.log`.
-- Cliente: `forge1201/build/client-smoke/result.txt`, `logs/latest.log` e `screenshots/`.
+## Automated vs. manual verification
 
-Os source sets `gameTest` e `test` não entram no JAR distribuível. O Mixin AP gera refmap e mappings extras de campos `@Shadow`; ForgeGradle reobfusca o JAR para instalação normal.
-
-## CI
-
-A configuração de CI e publicação fica em `.github/mod-pipeline.json`, declarando os JDKs (`17` e `21`), as verificações (`:common:check`, `:neoforge:runServerSmoke` e `verifyForge1201`), o projeto CurseForge (`1702281`) e os quatro alvos (`neoforge-1.21.1`, `fabric-1.21.1`, `forge-1.21.1` e `forge-1.20.1`).
-
-Os workflows `.github/workflows/ci.yml`, `tag.yml` e `release.yml` delegam para `radaeli-mc-mods/mc-ci@main`: pull requests executam as verificações e constroem cada alvo, pushes na `main` criam a tag anotada `v<mod_version>` quando `mod_version` muda, e tags `v*` validam, compilam e publicam os artefatos no CurseForge após aprovação no environment `curseforge`. O teste gráfico do cliente Forge continua separado porque exige OpenGL e áudio.
+- **Automated (`verifyAll`):** `:shared:test` JUnit suite, Forge `1.20.1` JUnit + `runGameTestServer` + `runClientSmoke`, Fabric `1.20.1`/`26.1.2`/`26.2`/`26.3` `runGametest`, NeoForge `26.1.2`/`26.2`/`26.3` `runGameTestServer` + `runServerSmoke`, NeoForge `1.21.1` `runServerSmoke`, and `tools/check_jar.py` across all 11 targets.
+- **Manual in-game acceptance checklist:**
+  - Verify **Toggle hotbar slot lock** starts unbound (`None` / `Not Bound`) and can be bound/remapped in **Options → Controls → Key Binds**, especially on **Minecraft 26.3** (SDL keyboard backend).
+  - Verify lock/unlock gold frame trace animation, padlock settle animation, and selected-slot gold outline/tint across `1.20.1`, `1.21.1`, `26.1.2`, `26.2` (`HudMixin`), and `26.3` (`HudMixin` + `RenderPearl`), plus different GUI scales.
+  - Verify distinct lock/unlock sounds and actionbar/overlay translations in `en_us` and `pt_br`.
+  - Verify Creative Shift-click clear preserves locked hotbar slots, Creative/Survival pick block visually syncs, and lock masks sync across multiplayer login/dimension change/respawn.

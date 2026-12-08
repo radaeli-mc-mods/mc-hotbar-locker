@@ -1,0 +1,74 @@
+def identityFile = rootProject.file('../../gradle.properties')
+def identity = new Properties()
+identityFile.withInputStream { identity.load(it) }
+
+def targetProps = new Properties()
+rootProject.file('gradle.properties').withInputStream { targetProps.load(it) }
+
+ext.modId = identity.getProperty('mod_id')
+ext.modName = identity.getProperty('mod_name')
+ext.modVersion = findProperty('mod_version') ?: identity.getProperty('mod_version')
+ext.modGroupId = identity.getProperty('mod_group_id')
+ext.modLicense = identity.getProperty('mod_license')
+ext.modAuthors = identity.getProperty('mod_authors')
+ext.modDescription = identity.getProperty('mod_description')
+ext.minecraftVersion = targetProps.getProperty('minecraft_version')
+def targetJavaVersion = targetProps.getProperty('java_version') as int
+ext.javaVersion = targetJavaVersion
+ext.neoforgeVersion = targetProps.getProperty('neoforge_version', '')
+ext.neoforgeLoaderVersionRange = targetProps.getProperty('neoforge_loader_version_range', '')
+ext.forgeVersion = targetProps.getProperty('forge_version', '')
+ext.forgeLoaderVersionRange = targetProps.getProperty('forge_loader_version_range', '')
+ext.fabricLoaderVersion = targetProps.getProperty('fabric_loader_version', '')
+ext.fabricApiVersion = targetProps.getProperty('fabric_api_version', '')
+ext.loaderId = project.name
+
+ext.mod_id = modId
+ext.mod_name = modName
+ext.mod_version = modVersion
+ext.mod_group_id = modGroupId
+ext.minecraft_version = minecraftVersion
+ext.java_version = javaVersion
+ext.neoforge_version = neoforgeVersion
+ext.neoforge_loader_version_range = neoforgeLoaderVersionRange
+ext.forge_version = forgeVersion
+ext.forge_loader_version_range = forgeLoaderVersionRange
+ext.fabric_loader_version = fabricLoaderVersion
+ext.fabric_api_version = fabricApiVersion
+
+group = modGroupId
+version = "${modVersion}+${minecraftVersion}-${loaderId}"
+base { archivesName = modId }
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = targetJavaVersion
+}
+
+tasks.named('processResources').configure {
+    def expanded = [
+        version: "${modVersion}+${minecraftVersion}",
+        mod_id: modId,
+        mod_name: modName,
+        mod_description: modDescription,
+        mod_authors: modAuthors,
+        mod_license: modLicense,
+        minecraft_version: minecraftVersion,
+        java_version: "${targetJavaVersion}",
+        neoforge_version: neoforgeVersion,
+        neoforge_loader_version_range: neoforgeLoaderVersionRange,
+        forge_version: forgeVersion,
+        forge_loader_version_range: forgeLoaderVersionRange,
+        fabric_loader_version: fabricLoaderVersion,
+        fabric_api_version: fabricApiVersion
+    ]
+    inputs.properties(expanded)
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'fabric.mod.json', 'pack.mcmeta']) {
+        expand(expanded)
+    }
+}

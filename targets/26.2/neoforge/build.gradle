@@ -1,0 +1,94 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+
+sourceSets {
+    main {
+        java.srcDir(rootProject.file('../26.1.2/src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+    client {
+        java.srcDir(rootProject.file('src/client/java'))
+        java.srcDir(rootProject.file('../26.1.2/src/client/java'))
+        java.srcDir(rootProject.file('../../shared/src/client/java'))
+        java.exclude('com/radaeli/hotbarlocker/mixin/client/GuiMixin.java')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+    gameTest {
+        java.srcDir(rootProject.file('../26.1.2/src/gameTest/java'))
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
+neoForge {
+    version = neoforgeVersion
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        "${mod_id}_tests" {
+            sourceSet sourceSets.gameTest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('../../../runs/neoforge-26.2')
+            loadedMods = [mods[mod_id]]
+        }
+        server {
+            server()
+            gameDirectory = project.file('../../../runs/neoforge-26.2-server')
+            programArgument '--nogui'
+            loadedMods = [mods[mod_id]]
+        }
+        serverSmoke {
+            server()
+            gameDirectory = project.file('build/server-smoke')
+            programArgument '--world='
+            programArgument '--nogui'
+            loadedMods = [mods[mod_id]]
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/gametest')
+            programArgument '--tests'
+            programArgument 'hotbarlocker_tests:*'
+            loadedMods = [mods[mod_id], mods["${mod_id}_tests"]]
+        }
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from sourceSets.client.output
+}
+
+tasks.named('runServerSmoke') {
+    timeout = java.time.Duration.ofMinutes(3)
+    ignoreExitValue = true
+    doFirst {
+        def log = file('build/server-smoke/logs/latest.log')
+        if (log.exists()) log.text = ''
+    }
+    doLast {
+        def log = file('build/server-smoke/logs/latest.log').text
+        if (!log.contains('hotbarlocker common bootstrap initialized on NeoForge') ||
+            !log.contains('Invalid world directory specified') ||
+            log.contains('Failed to start the minecraft server') ||
+            log.contains('invalid dist DEDICATED_SERVER')) {
+            throw new GradleException('Dedicated server bootstrap failed; inspect targets/26.2/neoforge/build/server-smoke/logs/latest.log')
+        }
+    }
+}
+
+tasks.named('runGameTestServer') {
+    timeout = java.time.Duration.ofMinutes(4)
+}

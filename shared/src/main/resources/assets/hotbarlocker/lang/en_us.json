@@ -1,0 +1,8 @@
+{
+  "modmenu.nameTranslation.hotbarlocker": "Hotbar Locker",
+  "key.categories.hotbarlocker": "Hotbar Locker",
+  "key.category.hotbarlocker.general": "Hotbar Locker",
+  "key.hotbarlocker.toggle": "Toggle hotbar slot lock",
+  "message.hotbarlocker.locked": "Slot %s locked",
+  "message.hotbarlocker.unlocked": "Slot %s unlocked"
+}

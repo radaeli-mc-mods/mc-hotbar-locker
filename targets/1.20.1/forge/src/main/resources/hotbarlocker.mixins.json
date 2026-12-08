@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.radaeli.hotbarlocker.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "hotbarlocker.refmap.json",
+  "mixins": [
+    "InventoryMixin",
+    "PlayerPersistenceMixin",
+    "compat.create.ToolboxEquipPacket1201Mixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

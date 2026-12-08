@@ -1,0 +1,75 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.140'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+
+sourceSets {
+    main {
+        java.srcDir(rootProject.file('src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+    client {
+        java.srcDirs(
+            'src/client/java',
+            rootProject.file('src/client/java'),
+            rootProject.file('../../shared/src/client/java')
+        )
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
+neoForge {
+    version = neoforgeVersion
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('../../../runs/neoforge-1.21.1')
+        }
+        server {
+            server()
+            gameDirectory = project.file('../../../runs/neoforge-1.21.1-server')
+            programArgument '--nogui'
+        }
+        serverSmoke {
+            server()
+            gameDirectory = project.file('build/server-smoke')
+            // Unlike --initSettings, an invalid world name exits AFTER mod loading.
+            // This deliberately stops before creating a world or opening a port.
+            programArgument '--world='
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from sourceSets.client.output
+}
+
+tasks.named('runServerSmoke') {
+    timeout = java.time.Duration.ofMinutes(3)
+    doFirst {
+        // Prevent a previous successful log from satisfying this run's assertions.
+        def log = file('build/server-smoke/logs/latest.log')
+        if (log.exists()) log.text = ''
+    }
+    doLast {
+        def log = file('build/server-smoke/logs/latest.log').text
+        if (!log.contains('hotbarlocker common bootstrap initialized on NeoForge') ||
+            !log.contains('Invalid world directory specified') ||
+            log.contains('Failed to start the minecraft server') ||
+            log.contains('invalid dist DEDICATED_SERVER')) {
+            throw new GradleException('Dedicated server bootstrap failed; inspect targets/1.21.1/neoforge/build/server-smoke/logs/latest.log')
+        }
+    }
+}
