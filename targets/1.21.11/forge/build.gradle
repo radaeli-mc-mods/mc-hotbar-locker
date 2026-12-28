@@ -40,6 +40,11 @@ sourceSets.configureEach {
     tasks.named(it.compileJavaTaskName) { mustRunAfter resourcesTask }
 }
 
+// The run launcher asks for Java 8 by default, which CI does not install.
+fgtools.configure('slimelauncher') {
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 minecraft {
     mappings channel: 'official', version: minecraftVersion
 

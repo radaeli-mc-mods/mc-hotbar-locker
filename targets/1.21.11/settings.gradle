@@ -7,11 +7,6 @@ pluginManagement {
     }
 }
 
-plugins {
-    // ForgeGradle launches the game through a Java 8 tool.
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-}
-
 rootProject.name = 'hotbar-locker-1.21.11'
 include 'neoforge'
 include 'fabric'
