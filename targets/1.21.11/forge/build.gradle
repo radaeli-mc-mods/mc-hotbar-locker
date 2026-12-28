@@ -1,0 +1,88 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+apply from: rootProject.file('../../gradle/target-conventions.gradle')
+apply from: rootProject.file('gradle/validation.gradle')
+
+sourceSets {
+    main {
+        java.srcDir('src/client/java')
+        java.srcDir(rootProject.file('src/main/java'))
+        java.srcDir(rootProject.file('src/client/java'))
+        java.srcDir(rootProject.file('../../shared/src/main/java'))
+        java.srcDir(rootProject.file('../../shared/src/client/java'))
+        resources.srcDir(rootProject.file('../../shared/src/main/resources'))
+    }
+    // Not named gameTest: ForgeGradle would derive clashing run task names from it.
+    validation {
+        java.srcDirs = ['src/gameTest/java', rootProject.file('src/gameTest/java')]
+        resources.srcDirs = ['src/gameTest/resources']
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    validationImplementation.extendsFrom implementation
+    validationRuntimeOnly.extendsFrom runtimeOnly
+}
+
+// Forge loads each mod from a single directory, so classes and resources share one.
+sourceSets.configureEach {
+    def merged = layout.buildDirectory.dir("sourcesSets/${it.name}")
+    it.output.resourcesDir = merged
+    it.java.destinationDirectory = merged
+    // Copying resources can delete the classes in that directory, so compilation has to come after it.
+    def resourcesTask = it.processResourcesTaskName
+    tasks.named(it.compileJavaTaskName) { mustRunAfter resourcesTask }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraftVersion
+
+    runs {
+        configureEach {
+            // Development runs have no JAR manifest to declare the Mixin configs.
+            args '--mixin.config=hotbarlocker.mixins.json', '--mixin.config=hotbarlocker.client.mixins.json'
+            systemProperty 'forge.logging.console.level', 'info'
+        }
+        register('client') {
+            workingDir = file('../../../runs/forge-1.21.11')
+        }
+        register('server') {
+            workingDir = file('../../../runs/forge-1.21.11-server')
+            args '--nogui'
+        }
+        register('gameTestServer')
+        // runValidationClient and runValidationGameTestServer also load the test mod.
+        configureEach { run ->
+            run.with('validation') {
+                workingDir = file("build/${run.name == 'client' ? 'client-smoke' : 'gametest'}")
+                systemProperty 'hotbarlocker.clientSmoke', 'true'
+                mods {
+                    register(mod_id) { source sourceSets.main }
+                    register("${mod_id}_tests") { source sourceSets.validation }
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}")
+}
+
+tasks.named('jar', Jar) {
+    // ModLauncher discovers the mixin configs from the production JAR manifest.
+    manifest.attributes('MixinConfigs': 'hotbarlocker.mixins.json,hotbarlocker.client.mixins.json')
+}

@@ -45,6 +45,33 @@
       "dependencies": ["create(optional)"]
     },
     {
+      "id": "neoforge-1.21.11",
+      "task": "ci-neoforge-1.21.11",
+      "files": ["targets/1.21.11/neoforge/build/libs/hotbarlocker-*+1.21.11-neoforge.jar"],
+      "loaders": ["neoforge"],
+      "gameVersions": ["1.21.11"],
+      "java": 21,
+      "dependencies": []
+    },
+    {
+      "id": "fabric-1.21.11",
+      "task": "ci-fabric-1.21.11",
+      "files": ["targets/1.21.11/fabric/build/libs/hotbarlocker-*+1.21.11-fabric.jar"],
+      "loaders": ["fabric"],
+      "gameVersions": ["1.21.11"],
+      "java": 21,
+      "dependencies": ["fabric-api"]
+    },
+    {
+      "id": "forge-1.21.11",
+      "task": "ci-forge-1.21.11",
+      "files": ["targets/1.21.11/forge/build/libs/hotbarlocker-*+1.21.11-forge.jar"],
+      "loaders": ["forge"],
+      "gameVersions": ["1.21.11"],
+      "java": 21,
+      "dependencies": []
+    },
+    {
       "id": "neoforge-26.1.2",
       "task": "ci-neoforge-26.1.2",
       "files": ["targets/26.1.2/neoforge/build/libs/hotbarlocker-*+26.1.2-neoforge.jar"],

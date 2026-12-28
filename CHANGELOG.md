@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Added support for Minecraft 1.21.11 (Fabric, Forge, NeoForge).
+
 ## 0.5.0 - 2026-12-08
 
 ### Added
