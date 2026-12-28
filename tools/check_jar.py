@@ -126,8 +126,11 @@ def main() -> None:
                 forge_dependency = re.search(
                     r'modId="forge"\s*\nmandatory=true\s*\nversionRange="\[([^,\]]+),\)"', toml
                 )
-                if not forge_dependency or not forge_dependency.group(1).startswith("52."):
-                    fail("Forge 1.21.1 dependency metadata should require Forge 52.x or newer")
+                forge_major = {"1.21.1": "52", "1.21.11": "61"}.get(args.minecraft_version)
+                if forge_major is None:
+                    fail(f"no expected Forge major for Minecraft {args.minecraft_version}")
+                if not forge_dependency or not forge_dependency.group(1).startswith(f"{forge_major}."):
+                    fail(f"Forge {args.minecraft_version} dependency metadata should require Forge {forge_major}.x or newer")
             if re.search(r"\$\{[^}]+}", toml):
                 fail("Forge metadata contains an unresolved template placeholder")
             if re.search(r"\$\{[^}]+}", read_text(jar, "pack.mcmeta")):

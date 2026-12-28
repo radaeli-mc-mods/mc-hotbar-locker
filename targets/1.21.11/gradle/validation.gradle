@@ -1,0 +1,45 @@
+// Validation wiring shared by the 1.21.11 loaders: artifact tests and the client smoke result.
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+sourceSets.test.java.srcDir(rootProject.file('src/test/java'))
+
+afterEvaluate {
+    // Fabric ships the remapped JAR; the other loaders ship the plain one.
+    def productionJar = tasks.named(tasks.names.contains('remapJar') ? 'remapJar' : 'jar')
+    tasks.named('test', Test) {
+        useJUnitPlatform()
+        inputs.files(productionJar)
+        systemProperty 'hotbarlocker.jar', productionJar.get().archiveFile.get().asFile.absolutePath
+        systemProperty 'hotbarlocker.loader', project.name
+        systemProperty 'hotbarlocker.commonResources', rootProject.file('../../shared/src/main/resources').absolutePath
+        systemProperty 'hotbarlocker.expectedVersion', "${modVersion}+${minecraftVersion}"
+    }
+}
+
+// ForgeGradle names run tasks after the source set, so Forge gets an alias.
+def smokeTask = project.name == 'forge' ? 'runValidationClient' : 'runClientSmoke'
+if (smokeTask != 'runClientSmoke') {
+    tasks.register('runClientSmoke') { dependsOn smokeTask }
+}
+
+tasks.matching { it.name == smokeTask }.configureEach {
+    timeout = java.time.Duration.ofMinutes(8)
+    def result = file('build/client-smoke/result.txt')
+    doFirst {
+        result.parentFile.mkdirs()
+        result.text = ''
+    }
+    doLast {
+        if (!result.text.startsWith('PASS')) {
+            throw new GradleException("${project.name} 1.21.11 client validation failed; inspect ${result} and logs/latest.log")
+        }
+    }
+}

@@ -34,6 +34,7 @@ Creative inventory clearing preserves locked hotbar stacks.
 
 - Minecraft 1.20.1: Forge
 - Minecraft 1.21.1: Fabric, Forge, and NeoForge
+- Minecraft 1.21.11: Fabric, Forge, and NeoForge
 - Create is optional.
 
 ## License

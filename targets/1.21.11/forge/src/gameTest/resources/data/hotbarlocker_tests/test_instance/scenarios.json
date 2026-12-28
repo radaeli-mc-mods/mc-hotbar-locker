@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hotbarlocker_tests:scenarios",
+  "environment": "minecraft:default",
+  "structure": "hotbarlocker_tests:empty",
+  "max_ticks": 100
+}
